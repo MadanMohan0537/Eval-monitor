@@ -21,6 +21,7 @@ Required event fields are `event_id`, ISO-8601 `ts`, `intent`, `question`, `cont
 | Two-window gate | Reduces one-window false alarms | Adds one window of detection latency |
 | Redact before SQL | Avoid known identifier/credential patterns reaching the database | Pattern coverage is incomplete and may over-redact |
 | Event-time TTL | Makes retention reproducible in replays and backfills | Late events may be immediately eligible for deletion |
+| Replay-calibrated sequential gate | Measures the actual confirmation/cooldown state machine instead of treating windows as independent | Selection is only as representative as the frozen replay |
 
 ## Failure modes
 
@@ -71,6 +72,21 @@ provider. Actor labels and clocks are caller supplied, administrators can edit t
 and activation records intent rather than deploying a grader. Production use needs
 authenticated operators, role separation, signed evidence and reconciliation with the
 actual serving configuration.
+
+## Sequential false-alarm calibration
+
+`calibrate_sequential_gate` evaluates a predeclared set of score thresholds against two
+fixtures: one clean chronological stream and multiple seeded-regression streams. Each
+candidate is run through a fresh `DriftGate`, preserving consecutive-window confirmation
+and cooldown semantics. The report exposes clean false-alert rate, an alert-count error
+budget, regression detection rate, and median detection delay. It selects the lowest
+threshold meeting both the maximum clean false-alert rate and minimum regression detection
+rate; if none qualify, it returns no threshold instead of silently relaxing either target.
+
+The bundled calibration is reproducible evidence of control flow, not statistical
+certification. A production replay should preserve real autocorrelation and seasonality,
+cover important segments, use enough clean history to resolve the declared budget, and
+lock candidate thresholds and acceptance targets before evaluation.
 
 ## Production hardening path
 

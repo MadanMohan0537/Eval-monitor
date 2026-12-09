@@ -1,6 +1,6 @@
 # Rigorous feature backlog
 
-This backlog compares proposed work with the MVP so plans are not confused with shipped behavior. The sampling-bias inspector, grader-version bridge, local privacy boundary, and bridge promotion ledger are implemented. Other items remain planned.
+This backlog compares proposed work with the MVP so plans are not confused with shipped behavior. The sampling-bias inspector, grader-version bridge, local privacy boundary, bridge promotion ledger, and sequential false-alarm calibration are implemented. Other items remain planned.
 
 | Priority | Feature | Concrete user problem | Intended behavior | Dependencies | Success test | Risks and tradeoffs |
 |---|---|---|---|---|---|---|
@@ -8,7 +8,7 @@ This backlog compares proposed work with the MVP so plans are not confused with 
 | P2 shipped | Grader-version bridge | A grader upgrade can look like an app regression | Double-grade a frozen overlap batch; isolate grader-only shifts; preserve segment breakdowns and quarantine incompatible versions | Versioned grader names + frozen overlap artifact | Seeded grader-only PSI shift creates measurement hold, not product incident; compatible control still detects app regression | Double grading costs more; overlap may miss rare intents; hold pauses product alerting |
 | P2 shipped | Privacy budget and field redaction | Shadow copies may retain secrets or personal data | Allowlist fields, redact common patterns before SQL, attach TTL, migrate older rows, count bytes by class, and explicitly prune expiry | Versioned local policy + SQLite audit rows | Seeded secrets never reach SQLite; older rows are redacted on open; expired event, grade, and audit rows disappear | Regex redaction misses context and may over-redact; pruning requires scheduling; deleted SQLite pages/backups need separate handling |
 | P2 shipped | Bridge promotion ledger | A compatible report does not prove which grader became active | Freeze bridge digest and thresholds; record proposed, quarantined, approved, active and superseded transitions; enforce one active grader | Frozen bridge result + SQLite ledger | Failed bridge cannot be approved; stale/duplicate proposal fails; compatible demo ends with exactly one active policy and complete history | Actor names and timestamps are self-asserted; local DB is not tamper-proof; approvals add operator work |
-| P2 | Sequential false-alarm control | Repeated window checks inflate false positives | Calibrate alert thresholds across repeated tests and surface the error budget | Historical clean replay | Clean 30-day replay stays under target false-alert rate while injected regressions remain detectable | More conservative thresholds delay detection |
+| P2 shipped | Sequential false-alarm control | Repeated window checks inflate false positives | Replay candidate thresholds through the real confirmation/cooldown gate; surface false-alert budget, detection rate and delay; select the lowest acceptable threshold | Frozen clean and seeded-regression replays | On the checked-in 30-window replay, 0.10 exceeds the 2% budget while 0.15 has zero false alerts and detects 3/3 regressions after two windows | More conservative thresholds delay detection; a frozen synthetic month may not represent live temporal dependence |
 | P3 | Coverage allocator | Fixed new-intent oversampling can exhaust the budget early | Allocate the daily budget by novelty, volume, uncertainty, and minimum segment floors | Intent clustering, shared atomic counter | Rare critical segments meet coverage floors without exceeding cap | Gaming or unstable clusters can divert budget |
 | P3 | Delayed-label audit | Proxy graders can drift away from real customer outcomes | Join later refunds, escalations, or human reviews to grader predictions | Consent-safe label pipeline | Monthly precision/recall report catches seeded grader decay | Labels are delayed, selective, and potentially sensitive |
 | P3 | Incident explainer | A PSI number does not tell an operator what changed | Rank changed intents, grader dimensions, and representative redacted examples | Segment aggregates, privacy layer | On an injected intent regression, correct segment ranks first | Examples may leak data or imply false causality |
@@ -17,8 +17,8 @@ This backlog compares proposed work with the MVP so plans are not confused with 
 
 ## Next slice
 
-Build sequential false-alarm control next, calibrated on a clean replay. Then add bridge
-uncertainty bands so small overlaps do not produce brittle promotion decisions.
+Add bridge uncertainty bands next so small overlaps do not produce brittle promotion
+decisions. Then require a sentinel intent set for rare, high-impact workflows.
 
 ## Further rigorous additions — planned
 

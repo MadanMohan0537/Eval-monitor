@@ -20,6 +20,7 @@ Online AI quality can regress while uptime remains green. A naive monitor can ma
 - **Sampling-bias inspector (P1 extension):** raw rate, Hájek inverse-probability estimate, capped weights, and effective sample size.
 - **Grader-version bridge (P2 extension):** dual-grade a frozen overlap, enforce per-intent coverage, and quarantine measurement shifts before incident creation.
 - **Bridge promotion ledger:** persist proposed, quarantined, approved, active and superseded grader states with immutable bridge hashes, thresholds and append-only decision history.
+- **Sequential false-alarm calibration:** replay clean and seeded-regression score windows through the real confirmation/cooldown gate, enforce a predeclared false-alert budget and minimum detection rate, and select the lowest acceptable threshold.
 - **Privacy boundary:** allowlist persisted fields, redact common identifiers and credentials before SQLite, attach expiry times, report retained bytes by data class, and delete expired event/grade evidence.
 - Deterministic synthetic replay that injects a regression and produces a machine-readable report.
 - Unit/integration tests and a Python 3.11–3.13 GitHub Actions matrix.
@@ -44,6 +45,7 @@ To grade a batch previously placed in the SQLite queue:
 shadowgauge worker --db demo.db --limit 100
 shadowgauge bridge-demo --output bridge-report.json
 shadowgauge promotion-demo --db promotion-ledger.db --output promotion-report.json
+shadowgauge calibration-demo --output calibration-report.json
 shadowgauge prune --db demo.db --now 2026-02-15T00:00:00+00:00 --retention-days 30
 ```
 
@@ -87,6 +89,12 @@ transaction. The report retains the exact bridge digest, thresholds, actor label
 timestamp and reason for every transition. SQLite enforces one active policy. These local
 pseudonyms are audit labels, not authenticated identities or separation-of-duties proof.
 
+The sequential calibration demo replays 30 clean windows and three seeded regressions
+through the same two-window gate used by monitoring. A 0.10 threshold produces one clean
+alert (3.33%) and exceeds the declared 2% budget. The selected 0.15 threshold produces
+zero clean alerts and detects all three regressions after a median two windows. This is a
+deterministic calibration fixture, not evidence that the threshold generalizes to live traffic.
+
 ## Configuration and integration
 
 This MVP exposes Python seams instead of a production proxy:
@@ -129,6 +137,7 @@ The privacy report groups original bytes, retained bytes, and redaction counts i
 | Bridge mean/flip shift | Did the measurement system change? | Overall and per intent |
 | Active grader policy | Which compatible grader is authorized now? | Ledger snapshot and append-only transitions |
 | Retained bytes/redactions | What content remains after minimization? | `report.json` by data class |
+| Sequential alert budget | Does repeated monitoring stay within the declared clean-replay error budget? | `calibration-report.json` by candidate threshold |
 
 ## Limitations
 
@@ -142,6 +151,7 @@ The privacy report groups original bytes, retained bytes, and redaction counts i
 - The promotion ledger is local workflow state, not an authorization system: actor strings are self-asserted, clocks are caller supplied, and database administrators can alter SQLite directly.
 - Redaction covers explicit patterns only. It does not detect names, addresses, free-form secrets, encoded credentials, or sensitive meaning; a real deployment still needs schema-specific DLP and review.
 - TTL enforcement is an explicit `prune` operation, not a resident scheduler. Operators must run it reliably; backups and SQLite free pages may retain deleted bytes until separately managed.
+- Sequential calibration uses one frozen synthetic month. Temporal dependence, seasonality, segment-specific rates, and future traffic shifts can invalidate its selected threshold.
 - There is no authentication, semantic grader, hosted dashboard, or outbound alert integration yet.
 
 ## Responsible use
@@ -159,7 +169,7 @@ shadowgauge/
   sampling.py     deterministic decisions + weighted estimator
   grading.py      transparent offline graders
   store.py        SQLite queue, grades, and incidents
-  monitoring.py   PSI and alert gate
+  monitoring.py   PSI, alert gate, and sequential threshold calibration
   bridge.py       grader overlap validation, segment checks, incident attribution
   promotion.py    immutable bridge evidence and grader promotion state machine
   privacy.py      field allowlist, deterministic redaction, TTL calculation

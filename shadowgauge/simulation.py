@@ -8,6 +8,20 @@ from datetime import datetime, timedelta, timezone
 INTENTS = ("billing", "shipping", "returns", "account")
 
 
+def generate_sequential_calibration() -> dict:
+    """Frozen clean month plus three seeded regression replays."""
+    clean = [0.04, 0.06, 0.05, 0.12, 0.13, 0.05, 0.04, 0.11, 0.06, 0.05,
+             0.08, 0.04, 0.03, 0.14, 0.07, 0.05, 0.04, 0.09, 0.06, 0.05,
+             0.11, 0.04, 0.05, 0.08, 0.06, 0.03, 0.12, 0.05, 0.04, 0.06]
+    regressions = []
+    for offset in (0.0, 0.02, -0.01):
+        scores = clean[:12] + [0.31 + offset, 0.34 + offset, 0.36 + offset]
+        regressions.append({"scores": scores, "regression_start": 12})
+    return {"clean_scores": clean, "regression_replays": regressions,
+            "candidate_thresholds": [0.1, 0.15, 0.2],
+            "target_false_alert_rate": 0.02, "minimum_detection_rate": 1.0}
+
+
 def generate_bridge_overlap(grader_shift: bool = True) -> dict:
     rows = []
     for index in range(24):

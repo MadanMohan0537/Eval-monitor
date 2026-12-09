@@ -6,9 +6,9 @@ import argparse
 import json
 from pathlib import Path
 
-from .monitoring import DriftGate, psi
+from .monitoring import DriftGate, calibrate_sequential_gate, psi
 from .sampling import AdaptiveSampler, estimate_failure_rate
-from .simulation import generate_events
+from .simulation import generate_events, generate_sequential_calibration
 from .store import Store
 from .worker import run_batch
 from .bridge import analyze_bridge, classify_product_drift
@@ -75,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     promotion = sub.add_parser("promotion-demo", help="reproduce an auditable grader promotion")
     promotion.add_argument("--db", default="promotion-ledger.db")
     promotion.add_argument("--output", default="promotion-report.json")
+    calibration = sub.add_parser("calibration-demo", help="calibrate sequential false-alert control")
+    calibration.add_argument("--output", default="calibration-report.json")
     prune = sub.add_parser("prune", help="delete sampled content past its retention deadline")
     prune.add_argument("--db", default="shadowgauge.db")
     prune.add_argument("--now", required=True, help="ISO-8601 cutoff time")
@@ -105,6 +107,16 @@ def main(argv: list[str] | None = None) -> int:
         report = ledger.activate(compatible["new_grader"], "demo-operator",
                                  "2026-01-05T00:20:00+00:00", "deployment activated")
         Path(args.output).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(report, indent=2))
+    elif args.command == "calibration-demo":
+        study = generate_sequential_calibration()
+        report = calibrate_sequential_gate(
+            study["clean_scores"], study["regression_replays"],
+            study["candidate_thresholds"], study["target_false_alert_rate"],
+            study["minimum_detection_rate"])
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report, indent=2))
     else:
         store = Store(args.db, PrivacyPolicy(args.retention_days))

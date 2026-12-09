@@ -1,5 +1,16 @@
 # Existing-project improvement record
 
+## 2026-12-09 — ShadowGauge
+
+- Reinspected source, 32 tests, CI, README, architecture, backlog and Project Lab #3 extensions; the existing core workflow was healthy.
+- Shipped sequential false-alarm calibration using the production `DriftGate` confirmation and cooldown state machine.
+- Added explicit false-alert budgets, regression detection targets, median detection delay, deterministic threshold selection, and fail-closed no-selection behavior.
+- On the frozen replay, threshold 0.10 produces one false alert in 30 clean windows (3.33%, above the 2% target); 0.15 produces zero and detects all 3 seeded regressions after a median two windows.
+- Added six regression/CLI tests and a CI evidence command; 38 tests pass locally.
+- Documented that one synthetic month cannot establish live temporal, seasonal, or segment-level validity.
+- No repository was created or renamed. Next project in the rotation: CaseFoundry (#4).
+- Next ShadowGauge priority: bridge uncertainty bands, followed by a sentinel intent set.
+
 ## 2026-11-23 — ShadowGauge
 
 - Reinspected source, 27 tests, CI, README, architecture, backlog and Project Lab #3 extensions.
