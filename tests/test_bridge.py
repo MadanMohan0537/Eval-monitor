@@ -6,6 +6,25 @@ from shadowgauge.simulation import generate_bridge_overlap
 
 
 class GraderBridgeTests(unittest.TestCase):
+    def test_strict_bridge_holds_small_clean_overlap(self):
+        overlap = generate_bridge_overlap(False)
+        report = analyze_bridge(overlap, require_uncertainty=True)
+        self.assertEqual(report["status"], "quarantine")
+        self.assertEqual({v["rule"] for v in report["violations"]},
+                         {"insufficient_uncertainty_evidence"})
+        self.assertEqual(len(report["violations"]), 5)
+
+    def test_strict_bridge_accepts_large_stable_synthetic_overlap(self):
+        overlap = generate_bridge_overlap(False)
+        overlap["rows"] = [
+            {"event_id": str(i), "intent": "billing", "old_score": .8, "new_score": .8}
+            for i in range(1500)
+        ]
+        report = analyze_bridge(overlap, require_uncertainty=True)
+        self.assertEqual(report["status"], "compatible")
+        self.assertLess(report["uncertainty"]["overall"]["flip_rate_upper"], .10)
+        self.assertGreater(report["uncertainty"]["overall"]["flip_rate_upper"], 0)
+
     def test_grader_only_shift_is_quarantined_not_product_incident(self):
         overlap = generate_bridge_overlap(grader_shift=True)
         bridge = analyze_bridge(overlap)

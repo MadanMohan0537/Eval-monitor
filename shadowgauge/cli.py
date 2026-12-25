@@ -72,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     work.add_argument("--limit", type=int, default=100)
     bridge = sub.add_parser("bridge-demo", help="reproduce a grader-only shift quarantine")
     bridge.add_argument("--output", default="bridge-report.json")
+    bridge.add_argument("--require-uncertainty", action="store_true",
+                        help="test the strict hold on a small, clean overlap")
     promotion = sub.add_parser("promotion-demo", help="reproduce an auditable grader promotion")
     promotion.add_argument("--db", default="promotion-ledger.db")
     promotion.add_argument("--output", default="promotion-report.json")
@@ -87,8 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "worker":
         print(json.dumps({"processed": run_batch(Store(args.db), args.limit)}))
     elif args.command == "bridge-demo":
-        overlap = generate_bridge_overlap(grader_shift=True)
-        analysis = analyze_bridge(overlap)
+        overlap = generate_bridge_overlap(grader_shift=not args.require_uncertainty)
+        analysis = analyze_bridge(overlap, require_uncertainty=args.require_uncertainty)
         baseline = [row["old_score"] for row in overlap["rows"]]
         current = [row["new_score"] for row in overlap["rows"]]
         report = {**analysis, "drift_decision": classify_product_drift(

@@ -20,8 +20,11 @@ def _score(value: object, label: str) -> float:
 def analyze_bridge(overlap: dict, *, min_per_intent: int = 3,
                    maximum_mean_shift: float = 0.08,
                    maximum_flip_rate: float = 0.10,
-                   pass_threshold: float = 0.5) -> dict:
+                   pass_threshold: float = 0.5,
+                   require_uncertainty: bool = False) -> dict:
     """Compare old/new graders on the same immutable, segmented examples."""
+    if not isinstance(require_uncertainty, bool):
+        raise ValueError("require_uncertainty must be boolean")
     if not isinstance(overlap, dict) or set(overlap) != {
             "schema_version", "old_grader", "new_grader", "rows"}:
         raise ValueError("overlap requires schema_version, grader versions and rows")
@@ -90,15 +93,33 @@ def analyze_bridge(overlap: dict, *, min_per_intent: int = 3,
     if overall["classification_flip_rate"] > maximum_flip_rate:
         violations.append({"rule": "classification_flip", "intent": "all",
                            "observed": overall["classification_flip_rate"]})
+    # Distribution-free marginal bounds for independent paired events.
+    # A flip is in [0,1], while a signed difference is in [-1,1].
+    def bounds(items):
+        radius = math.sqrt(math.log(40) / (2 * items["count"]))
+        shift, flip = items["mean_shift"], items["classification_flip_rate"]
+        return {"mean_shift": [max(-1, shift - 2 * radius), min(1, shift + 2 * radius)],
+                "flip_rate_upper": min(1, flip + radius)}
+
+    uncertainty = {intent: bounds(item) for intent, item in segments.items()}
+    overall_bounds = bounds(overall)
+    if require_uncertainty:
+        for intent, band in [(None, overall_bounds), *uncertainty.items()]:
+            if (max(map(abs, band["mean_shift"])) > maximum_mean_shift
+                    or band["flip_rate_upper"] > maximum_flip_rate):
+                violations.append({"rule": "insufficient_uncertainty_evidence", "intent": intent})
     return {
         "old_grader": overlap["old_grader"], "new_grader": overlap["new_grader"],
         "status": "compatible" if not violations else "quarantine",
         "thresholds": {"minimum_per_intent": min_per_intent,
                        "maximum_mean_shift": maximum_mean_shift,
                        "maximum_flip_rate": maximum_flip_rate,
-                       "pass_threshold": pass_threshold},
+                       "pass_threshold": pass_threshold,
+                       "require_uncertainty": require_uncertainty},
         "overall": overall, "segments": segments,
         "coverage_debt": coverage_debt, "violations": violations,
+        "uncertainty": {"method": "hoeffding", "marginal_confidence": 0.95,
+                        "overall": overall_bounds, "segments": uncertainty},
         "limitation": "Overlap compatibility is descriptive and may miss unseen intents.",
     }
 

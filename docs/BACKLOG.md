@@ -17,8 +17,8 @@ This backlog compares proposed work with the MVP so plans are not confused with 
 
 ## Next slice
 
-Add bridge uncertainty bands next so small overlaps do not produce brittle promotion
-decisions. Then require a sentinel intent set for rare, high-impact workflows.
+Require a sentinel intent set for rare, high-impact workflows. Uncertainty
+bounds now cover observed intents only; they cannot detect an omitted intent.
 
 ## Further rigorous additions — planned
 
@@ -27,7 +27,8 @@ decisions. Then require a sentinel intent set for rare, high-impact workflows.
 | P1 shipped | Bridge promotion ledger | A compatible report does not prove which grader was activated | Persist proposed, quarantined, approved and active transitions with immutable thresholds | Historical snapshot identifies exactly one active grader policy | Workflow state adds operator burden; authenticated identity remains production work |
 | P2 | Redaction canary corpus | Pattern tests do not cover contextual or encoded sensitive data | Run a frozen canary corpus through each privacy-policy revision and publish misses/over-redactions | Reviewed synthetic canaries and policy versioning | A deliberately hidden canary is detected without regressing benign text | Canary success can create false confidence outside its patterns |
 | P2 | Deletion-verification drill | Row deletion does not prove backups and free pages are clean | Verify retention across primary DB, compaction, exports and backup lifecycle | Backup inventory and operational runner | Seeded expired marker is absent from every declared storage surface | Vacuuming and backup rotation add I/O and operational cost |
-| P2 | Bridge uncertainty bands | Point thresholds are brittle on small overlaps | Bootstrap paired mean/flip shifts per intent and suppress conclusions with low support | Clean repeated fixtures meet predeclared false-quarantine budget | Wide bands can block upgrades |
+| P2 shipped | Bridge uncertainty bands | Point thresholds are brittle on small overlaps; report bounded paired estimates and optionally hold | Independent bounded paired events | 24 clean events hold; 1,500 stable synthetic events clear the default tolerances | Conservative bounds delay upgrades; no joint confidence or live calibration |
 | P2 | Sentinel intent set | Traffic overlap may omit rare critical intents | Require curated safety/billing sentinels alongside traffic-derived overlap | Removing a sentinel segment always creates coverage debt | Sentinels can become stale |
 | P3 | Dual-stream incident replay | Quarantine pauses current alerts | Reprocess quarantined windows under both graders after approval | Replayed decisions preserve original evidence and show attribution | Storage and operational complexity |
+| P3 planned | Session-clustered bounds | Correlated repeat events can overstate evidence; estimate uncertainty at session level | Privacy-safe session grouping | Duplicating rows within a session does not inflate independent support | Fewer effective observations and more metadata |
 

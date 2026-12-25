@@ -84,7 +84,7 @@ class PromotionLedger:
                                       _text(reason, "reason"))
         required = {"old_grader", "new_grader", "status", "thresholds", "overall",
                     "segments", "coverage_debt", "violations", "limitation"}
-        if not isinstance(bridge, dict) or set(bridge) != required:
+        if not isinstance(bridge, dict) or set(bridge) not in (required, required | {"uncertainty"}):
             raise ValueError("bridge analysis has unsupported or missing fields")
         old, new = _text(bridge["old_grader"], "old_grader"), _text(bridge["new_grader"], "new_grader")
         if bridge["status"] not in {"compatible", "quarantine"} or not isinstance(bridge["thresholds"], dict):

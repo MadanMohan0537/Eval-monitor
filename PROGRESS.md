@@ -1,5 +1,12 @@
 # Existing-project improvement record
 
+## 2026-12-25 — ShadowGauge
+
+- Added paired bridge uncertainty reports and an opt-in promotion hold.
+- A 24-event point-compatible fixture is held; a 1,500-event stable synthetic control clears the strict bounds. CI runs the strict CLI demo.
+- Marginal bounds assume independent events; live false-hold rates and absent intents remain unverified.
+- Next ShadowGauge priority: sentinel intent coverage. Rotation: CaseFoundry (#4).
+
 ## 2026-12-09 — ShadowGauge
 
 - Reinspected source, 32 tests, CI, README, architecture, backlog and Project Lab #3 extensions; the existing core workflow was healthy.

@@ -44,10 +44,18 @@ To grade a batch previously placed in the SQLite queue:
 ```bash
 shadowgauge worker --db demo.db --limit 100
 shadowgauge bridge-demo --output bridge-report.json
+shadowgauge bridge-demo --require-uncertainty --output strict-bridge.json
 shadowgauge promotion-demo --db promotion-ledger.db --output promotion-report.json
 shadowgauge calibration-demo --output calibration-report.json
 shadowgauge prune --db demo.db --now 2026-02-15T00:00:00+00:00 --retention-days 30
 ```
+
+Bridge reports include marginal 95% Hoeffding bounds for paired mean score
+changes and an upper bound on classification flips, overall and by intent.
+Opt in with `analyze_bridge(..., require_uncertainty=True)` to hold promotion
+unless all bounds fit the existing tolerances. The strict demo holds a clean
+24-event overlap that passes point checks. Bounds assume independent events,
+are not simultaneous across intents or metrics, and cannot cover unseen traffic.
 
 Run the test suite:
 
